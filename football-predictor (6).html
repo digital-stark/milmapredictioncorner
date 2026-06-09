@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GoalCast — Football Prediction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #00C853;
+    --green-dim: #00A843;
+    --green-bg: #E8F8EE;
+    --pitch: #0A1628;
+    --pitch-mid: #0D1F3C;
+    --pitch-light: #142842;
+    --gold: #FFD600;
+    --gold-dim: #E6C000;
+    --red: #FF3B3B;
+    --surface: #FFFFFF;
+    --surface-2: #F6F8FA;
+    --border: #E2E8F0;
+    --text: #0A1628;
+    --text-2: #4A5568;
+    --text-3: #718096;
+    --radius: 12px;
+    --radius-lg: 18px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--surface-2);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* ─── NAV ─── */
+  .nav {
+    background: var(--pitch);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    color: #fff;
+    letter-spacing: -0.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-logo span { color: var(--green); }
+  .nav-pill {
+    display: flex;
+    background: var(--pitch-light);
+    border-radius: 40px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .nav-pill button {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.55);
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 6px 18px;
+    border-radius: 40px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-pill button.active {
+    background: var(--green);
+    color: var(--pitch);
+    font-weight: 600;
+  }
+  .nav-pill button:hover:not(.active) { color: #fff; }
+
+
+  /* ─── LOGO UPLOAD ─── */
+  .logo-upload-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+    background: var(--surface-2);
+  }
+  .logo-upload-zone:hover { border-color: var(--green); background: var(--green-bg); }
+  .logo-upload-zone.has-logo { border-style: solid; border-color: var(--green); background: #fff; }
+  .logo-preview {
+    width: 64px;
+    height: 64px;
+    border-radius: 10px;
+    background: var(--pitch);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .logo-initials {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+  .logo-upload-hint {
+    font-size: 11px;
+    color: var(--text-3);
+    font-weight: 500;
+    text-align: center;
+  }
+  .logo-clear-btn {
+    margin-top: 4px;
+    font-size: 11px;
+    color: var(--red);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: background 0.15s;
+  }
+  .logo-clear-btn:hover { background: rgba(255,59,59,0.08); }
+
+  /* ─── PAGES ─── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ─── HERO ─── */
+  .hero {
+    background: var(--pitch);
+    padding: 56px 24px 48px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(0,200,83,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,200,83,0.15);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 40px;
+    margin-bottom: 20px;
+  }
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 6vw, 64px);
+    font-weight: 800;
+    color: #fff;
+    line-height: 1.05;
+    letter-spacing: -1.5px;
+    margin-bottom: 16px;
+  }
+  .hero h1 em { color: var(--green); font-style: normal; }
+  .hero-sub {
+    font-size: 17px;
+    color: rgba(255,255,255,0.55);
+    max-width: 480px;
+    margin: 0 auto 32px;
+    line-height: 1.6;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 28px;
+    border-radius: 40px;
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    font-size: 15px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: var(--green);
+    color: var(--pitch);
+  }
+  .btn-primary:hover { background: var(--green-dim); transform: translateY(-1px); }
+  .btn-outline {
+    background: transparent;
+    border: 1.5px solid rgba(255,255,255,0.25);
+    color: #fff;
+  }
+  .btn-outline:hover { border-color: rgba(255,255,255,0.55); }
+  .btn-sm { padding: 8px 18px; font-size: 13px; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-danger:hover { background: #e62e2e; }
+  .btn-ghost {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: #eef2f7; }
+
+  .hero-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* ─── MATCH LIST ─── */
+  .section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .section-head h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .match-grid {
+    display: grid;
+    gap: 12px;
+  }
+  .match-card {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: box-shadow 0.2s;
+  }
+  .match-card:hover { box-shadow: var(--shadow); }
+  .match-teams {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 90px;
+  }
+  .team-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .team-name {
+    font-weight: 600;
+    font-size: 13px;
+    text-align: center;
+  }
+  .vs-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .vs-text {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-3);
+    letter-spacing: 0.08em;
+  }
+  .match-date {
+    font-size: 12px;
+    color: var(--text-3);
+    white-space: nowrap;
+  }
+  .match-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    min-width: 120px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 40px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .badge-live { background: rgba(255,59,59,0.1); color: var(--red); }
+  .badge-upcoming { background: var(--green-bg); color: #007A32; }
+  .badge-closed { background: var(--surface-2); color: var(--text-3); border: 1px solid var(--border); }
+  .badge-league { background: var(--pitch); color: rgba(255,255,255,0.8); font-size: 10px; }
+  .predict-btn {
+    background: var(--green);
+    color: var(--pitch);
+    border: none;
+    padding: 9px 20px;
+    border-radius: 40px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .predict-btn:hover { background: var(--green-dim); transform: translateY(-1px); }
+  .predict-btn:disabled {
+    background: var(--border);
+    color: var(--text-3);
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(10,22,40,0.7);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 32px;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .modal-head h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .close-btn {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    color: var(--text-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.15s;
+  }
+  .close-btn:hover { background: var(--border); }
+
+  /* ─── FORMS ─── */
+  .form-group { margin-bottom: 18px; }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+    margin-bottom: 6px;
+    letter-spacing: 0.02em;
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--surface);
+    transition: border-color 0.15s;
+    outline: none;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(0,200,83,0.12);
+  }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-hint { font-size: 12px; color: var(--text-3); margin-top: 5px; }
+
+  /* ─── PREDICTION PICKER ─── */
+  .pick-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .pick-team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .pick-team .badge-lg {
+    width: 52px;
+    height: 52px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+  }
+  .score-input {
+    width: 64px;
+    height: 64px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    text-align: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .score-input:focus {
+    border-color: var(--green);
+    box-shadow: 0 0 0 3px rgba(0,200,83,0.12);
+  }
+  .pick-vs {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-3);
+    text-align: center;
+    padding: 8px 0;
+  }
+  .outcome-btns {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .outcome-btn {
+    padding: 10px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: none;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-2);
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .outcome-btn:hover { border-color: var(--green); color: var(--text); }
+  .outcome-btn.selected {
+    background: var(--green);
+    border-color: var(--green);
+    color: var(--pitch);
+  }
+
+  /* ─── ADMIN PANEL ─── */
+  .admin-header {
+    background: var(--pitch);
+    padding: 32px 24px 28px;
+    color: #fff;
+  }
+  .admin-header-inner {
+    max-width: 900px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .admin-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 26px;
+    font-weight: 700;
+  }
+  .admin-header p { color: rgba(255,255,255,0.55); font-size: 14px; margin-top: 4px; }
+
+  .admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px 24px 0;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  /* ─── ADMIN TABLE ─── */
+  .admin-table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+  th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-3);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  td {
+    padding: 14px 16px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface-2); }
+  .td-actions { display: flex; gap: 8px; }
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    transition: all 0.15s;
+  }
+  .icon-btn:hover { background: var(--surface-2); }
+  .icon-btn.edit:hover { border-color: #3182CE; color: #3182CE; }
+  .icon-btn.del:hover { border-color: var(--red); color: var(--red); }
+
+  /* ─── REGISTER ─── */
+  .register-wrap {
+    max-width: 440px;
+    margin: 48px auto;
+    padding: 0 24px;
+  }
+  .register-card {
+    background: var(--surface);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    padding: 36px;
+    box-shadow: var(--shadow-lg);
+  }
+  .register-logo {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+  .register-logo h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .register-logo p { color: var(--text-3); font-size: 14px; margin-top: 4px; }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--pitch);
+    color: #fff;
+    padding: 13px 24px;
+    border-radius: 40px;
+    font-size: 14px;
+    font-weight: 500;
+    z-index: 999;
+    transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success::before { content: '✅'; }
+  .toast.error::before { content: '❌'; }
+
+  /* ─── TABS ─── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+    overflow-x: auto;
+  }
+  .tab-btn {
+    padding: 12px 20px;
+    border: none;
+    background: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+  .tab-btn.active {
+    color: var(--text);
+    border-bottom-color: var(--green);
+    font-weight: 600;
+  }
+
+  /* ─── LEADERBOARD ─── */
+  .lb-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-rank {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    min-width: 28px;
+    color: var(--text-3);
+  }
+  .lb-rank.gold { color: var(--gold-dim); }
+  .lb-rank.silver { color: #9BA3AF; }
+  .lb-rank.bronze { color: #B45309; }
+  .lb-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--pitch);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    flex-shrink: 0;
+  }
+  .lb-info { flex: 1; }
+  .lb-name { font-weight: 600; font-size: 14px; }
+  .lb-ig { font-size: 12px; color: var(--text-3); }
+  .lb-pts {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 18px;
+    color: var(--green-dim);
+  }
+
+  /* ─── EMPTY STATE ─── */
+  .empty {
+    text-align: center;
+    padding: 60px 24px;
+    color: var(--text-3);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+  .empty p { font-size: 15px; }
+
+  /* ─── ADMIN LOGIN ─── */
+  .admin-lock {
+    max-width: 380px;
+    margin: 80px auto;
+    padding: 0 24px;
+  }
+  .admin-lock-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+  }
+  .lock-icon {
+    width: 60px;
+    height: 60px;
+    background: var(--pitch);
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 26px;
+    margin: 0 auto 20px;
+  }
+
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .match-card { flex-direction: column; align-items: flex-start; }
+    .match-meta { align-items: flex-start; }
+    .admin-table-wrap { overflow-x: auto; }
+    .modal { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav">
+  <div class="nav-logo">⚽ Goal<span>Cast</span></div>
+  <div style="display:flex;align-items:center;gap:10px;">
+    <button id="nav-user-btn" onclick="logoutUser()" title="Click to log out"
+      style="display:none;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);color:#fff;padding:6px 14px;border-radius:40px;font-size:13px;font-weight:500;cursor:pointer;font-family:'Inter',sans-serif;"></button>
+    <div class="nav-pill">
+      <button class="active" onclick="showPage('public')">Public</button>
+      <button onclick="showPage('admin-gate')">Admin</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════ PUBLIC PAGE ═══════════ -->
+<div id="page-public" class="page active">
+
+  <!-- Hero -->
+  <div class="hero">
+    <div class="hero-eyebrow">🏆 Season 2024/25</div>
+    <h1>Predict.<br><em>Compete. Win.</em></h1>
+    <p class="hero-sub">Pick match scores, climb the leaderboard, and prove you know football better than everyone.</p>
+    <div class="hero-btns">
+      <button class="btn btn-primary" onclick="openRegisterModal()">Join & Predict</button>
+      <button class="btn btn-outline" onclick="scrollToMatches()">View Matches</button>
+    </div>
+  </div>
+
+  <!-- Public tabs -->
+  <div class="section" id="public-main">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('matches', this)">Upcoming Matches</button>
+      <button class="tab-btn" onclick="switchTab('leaderboard', this)">Leaderboard</button>
+      <button class="tab-btn" onclick="switchTab('my-picks', this)">My Picks</button>
+    </div>
+
+    <!-- Matches Tab -->
+    <div id="tab-matches">
+      <div class="section-head">
+        <h2>Open for Prediction</h2>
+        <span id="match-count-badge" class="badge badge-upcoming">0 matches</span>
+      </div>
+      <div class="match-grid" id="public-match-list">
+        <div class="empty">
+          <div class="empty-icon">📅</div>
+          <p>No matches scheduled yet. Check back soon!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaderboard Tab -->
+    <div id="tab-leaderboard" style="display:none;">
+      <div class="section-head"><h2>Leaderboard</h2></div>
+      <div class="admin-table-wrap" id="lb-container">
+        <div class="empty"><div class="empty-icon">🏅</div><p>No entries yet. Be the first to predict!</p></div>
+      </div>
+    </div>
+
+    <!-- My Picks Tab -->
+    <div id="tab-my-picks" style="display:none;">
+      <div class="section-head"><h2>Your Predictions</h2></div>
+      <div id="my-picks-container">
+        <div class="empty"><div class="empty-icon">📋</div><p>Register and make your first prediction to see it here.</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ ADMIN GATE ═══════════ -->
+<div id="page-admin-gate" class="page">
+  <div class="admin-lock">
+    <div class="admin-lock-card">
+      <div class="lock-icon">🔐</div>
+      <h3 style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:6px;">Admin Access</h3>
+      <p style="color:var(--text-3);font-size:14px;margin-bottom:28px;">Enter the admin password to continue.</p>
+      <div class="form-group" style="text-align:left;">
+        <label>Admin Email</label>
+        <input type="email" id="admin-email-input" placeholder="admin@goalcast.com" onkeydown="if(event.key==='Enter')adminLogin()">
+      </div>
+      <div class="form-group" style="text-align:left;">
+        <label>Password</label>
+        <input type="password" id="admin-pass-input" placeholder="Enter password" onkeydown="if(event.key==='Enter')adminLogin()">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="adminLogin()">Unlock Admin Panel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ ADMIN PANEL ═══════════ -->
+<div id="page-admin" class="page">
+  <div class="admin-header">
+    <div class="admin-header-inner">
+      <div>
+        <h2>Admin Panel</h2>
+        <p>Manage matches, view predictions, and track participants</p>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <button class="btn btn-primary btn-sm" onclick="openMatchModal()">+ Add Match</button>
+        <button class="btn btn-sm" onclick="adminLogout()" style="background:rgba(255,255,255,0.1);border:1.5px solid rgba(255,255,255,0.25);color:#fff;">⎋ Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="admin-stats">
+    <div class="stat-card">
+      <div class="stat-label">Total Matches</div>
+      <div class="stat-value" id="stat-matches">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Open for Bets</div>
+      <div class="stat-value" id="stat-open">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Participants</div>
+      <div class="stat-value" id="stat-users">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Predictions</div>
+      <div class="stat-value" id="stat-preds">0</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchAdminTab('admin-matches', this)">Matches</button>
+      <button class="tab-btn" onclick="switchAdminTab('admin-participants', this)">Participants</button>
+      <button class="tab-btn" onclick="switchAdminTab('admin-predictions', this)">All Predictions</button>
+    </div>
+
+    <!-- Tab content container — always in DOM, JS swaps content -->
+    <div id="admin-tab-content"></div>
+  </div>
+</div>
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- Register / Predict Modal -->
+<div class="modal-overlay" id="modal-register">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="register-modal-title">Join GoalCast</h3>
+      <button class="close-btn" onclick="closeModal('modal-register')">×</button>
+    </div>
+    <div id="register-step-1">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Full Name *</label>
+          <input type="text" id="reg-name" placeholder="Your name">
+        </div>
+        <div class="form-group">
+          <label>Instagram ID *</label>
+          <input type="text" id="reg-ig" placeholder="@username">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Email *</label>
+        <input type="email" id="reg-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label>Password *</label>
+        <input type="password" id="reg-pass" placeholder="Choose a password">
+        <p class="form-hint">Min 6 characters</p>
+      </div>
+      <div id="register-match-section" style="display:none;">
+        <div style="border-top:1px solid var(--border);margin:20px 0;padding-top:20px;">
+          <p style="font-weight:600;font-size:14px;margin-bottom:16px;">Make your prediction</p>
+          <!-- prediction UI injected here -->
+          <div id="predict-ui"></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:8px;" onclick="submitRegisterOrPredict()">
+        <span id="reg-btn-label">Register & Continue</span>
+      </button>
+      <p id="login-hint" style="text-align:center;margin-top:14px;font-size:13px;color:var(--text-3);">
+        Already registered? <a href="#" onclick="showLoginForm()" style="color:var(--green-dim);font-weight:600;">Log in</a>
+      </p>
+    </div>
+    <div id="register-step-login" style="display:none;">
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="login-email" placeholder="you@example.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="Your password">
+      </div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="loginUser()">Log In & Predict</button>
+      <p style="text-align:center;margin-top:14px;font-size:13px;color:var(--text-3);">
+        New here? <a href="#" onclick="showRegisterForm()" style="color:var(--green-dim);font-weight:600;">Create account</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Match Modal -->
+<div class="modal-overlay" id="modal-match">
+  <div class="modal" style="max-width:520px;">
+    <div class="modal-head">
+      <h3 id="match-modal-title">Add Match</h3>
+      <button class="close-btn" onclick="closeModal('modal-match')">×</button>
+    </div>
+
+    <!-- Team logos row -->
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;margin-bottom:18px;">
+      <div class="form-group" style="margin:0;">
+        <label>Home Team *</label>
+        <input type="text" id="m-home" placeholder="e.g. Arsenal" oninput="updateLogoPreview('home')">
+      </div>
+      <div style="padding-bottom:2px;color:var(--text-3);font-weight:700;font-size:13px;text-align:center;">VS</div>
+      <div class="form-group" style="margin:0;">
+        <label>Away Team *</label>
+        <input type="text" id="m-away" placeholder="e.g. Chelsea" oninput="updateLogoPreview('away')">
+      </div>
+    </div>
+
+    <!-- Logo uploaders -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px;">
+      <div>
+        <label style="display:block;font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:6px;">Home Logo</label>
+        <div class="logo-upload-zone" id="logo-home-zone" onclick="document.getElementById('m-home-logo-input').click()">
+          <div class="logo-preview" id="logo-home-preview">
+            <div class="logo-initials" id="logo-home-initials">?</div>
+          </div>
+          <div class="logo-upload-hint">Click to upload</div>
+        </div>
+        <input type="file" id="m-home-logo-input" accept="image/*" style="display:none" onchange="handleLogoUpload('home',this)">
+        <button class="logo-clear-btn" id="logo-home-clear" onclick="clearLogo('home')" style="display:none;">✕ Remove</button>
+      </div>
+      <div>
+        <label style="display:block;font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:6px;">Away Logo</label>
+        <div class="logo-upload-zone" id="logo-away-zone" onclick="document.getElementById('m-away-logo-input').click()">
+          <div class="logo-preview" id="logo-away-preview">
+            <div class="logo-initials" id="logo-away-initials">?</div>
+          </div>
+          <div class="logo-upload-hint">Click to upload</div>
+        </div>
+        <input type="file" id="m-away-logo-input" accept="image/*" style="display:none" onchange="handleLogoUpload('away',this)">
+        <button class="logo-clear-btn" id="logo-away-clear" onclick="clearLogo('away')" style="display:none;">✕ Remove</button>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>League / Competition</label>
+        <input type="text" id="m-league" placeholder="Premier League">
+      </div>
+      <div class="form-group">
+        <label>Stadium</label>
+        <input type="text" id="m-stadium" placeholder="Emirates Stadium">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Match Date *</label>
+        <input type="date" id="m-date">
+      </div>
+      <div class="form-group">
+        <label>Kick-off Time</label>
+        <input type="time" id="m-time" value="20:00">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Status</label>
+      <select id="m-status">
+        <option value="upcoming">Upcoming (open for predictions)</option>
+        <option value="live">Live</option>
+        <option value="closed">Closed</option>
+      </select>
+    </div>
+    <div id="result-section" style="display:none;">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Home Score</label>
+          <input type="number" id="m-home-score" placeholder="0" min="0">
+        </div>
+        <div class="form-group">
+          <label>Away Score</label>
+          <input type="number" id="m-away-score" placeholder="0" min="0">
+        </div>
+      </div>
+    </div>
+    <input type="hidden" id="m-edit-id" value="">
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px;" onclick="saveMatch()">
+      <span id="save-match-label">Add Match</span>
+    </button>
+  </div>
+</div>
+
+<!-- Predict Modal (for existing users) -->
+<div class="modal-overlay" id="modal-predict">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Your Prediction</h3>
+      <button class="close-btn" onclick="closeModal('modal-predict')">×</button>
+    </div>
+    <div id="predict-modal-content"></div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="submitPrediction()">Submit Prediction</button>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════
+//  STATE  —  single source of truth
+// ════════════════════════════════════════════
+const STORAGE_KEY = 'goalcast_v3';
+
+let state = {
+  matches: [],
+  users: [],
+  predictions: [],
+  currentUserId: null,   // persisted; resolved to object via getter
+  adminLoggedIn: false,
+  editingMatchId: null,
+  predictingMatchId: null,
+  activePage: 'public',
+  activePublicTab: 'matches',
+  activeAdminTab: 'admin-matches',
+};
+
+// Derived getter — always fresh from state.users
+Object.defineProperty(state, 'currentUser', {
+  get() { return this.users.find(u => u.id === this.currentUserId) || null; },
+});
+
+// ════════════════════════════════════════════
+//  PERSISTENCE  —  save / load via localStorage
+// ════════════════════════════════════════════
+function saveState() {
+  try {
+    const { matches, users, predictions, currentUserId, adminLoggedIn } = state;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ matches, users, predictions, currentUserId, adminLoggedIn }));
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw);
+      state.matches      = saved.matches      || [];
+      state.users        = saved.users        || [];
+      state.predictions  = saved.predictions  || [];
+      state.currentUserId = saved.currentUserId || null;
+      state.adminLoggedIn = saved.adminLoggedIn || false;
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+
+// ════════════════════════════════════════════
+//  SYNC  —  called after EVERY state mutation
+//  Re-renders whatever is currently visible
+// ════════════════════════════════════════════
+function syncAll() {
+  saveState();
+
+  // Always keep public match list fresh (even if hidden)
+  renderPublicMatches();
+
+  // Refresh whichever public sub-tab is active
+  if (state.activePublicTab === 'leaderboard') renderLeaderboard();
+  if (state.activePublicTab === 'my-picks')    renderMyPicks();
+
+  // Refresh admin panel — render active tab only
+  if (state.activePage === 'admin') {
+    updateAdminStats();
+    renderActiveAdminTab();
+  }
+
+  // Update nav user indicator
+  updateNavUser();
+}
+
+// ════════════════════════════════════════════
+//  HELPERS
+// ════════════════════════════════════════════
+const teamColors = {
+  'Arsenal':'#EF0107','Chelsea':'#034694','Man City':'#6CABDD','Liverpool':'#C8102E',
+  'Man Utd':'#DA291C','Tottenham':'#132257','Real Madrid':'#FEBE10','Barcelona':'#004D98',
+  'Bayern':'#DC052D','PSG':'#004170',
+};
+function teamColor(name) {
+  for (const [k,v] of Object.entries(teamColors))
+    if (name.toLowerCase().includes(k.toLowerCase())) return v;
+  const h = name.split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+  return ['#2563EB','#7C3AED','#059669','#D97706','#DC2626','#0891B2'][h%6];
+}
+function initials(name) { return name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,3); }
+function teamBadgeHtml(name, logo, color, size='44px', radius='10px') {
+  if (logo) {
+    return '<div style="width:'+size+';height:'+size+';border-radius:'+radius+';background:#fff;border:1px solid #E2E8F0;overflow:hidden;flex-shrink:0;">' +
+           '<img src="'+logo+'" style="width:100%;height:100%;object-fit:contain;" alt="'+name+'">' +
+           '</div>';
+  }
+  return '<div class="team-badge" style="width:'+size+';height:'+size+';border-radius:'+radius+';background:'+color+'">'+initials(name)+'</div>';
+}
+function formatDate(d) {
+  if (!d) return '—';
+  return new Date(d+'T12:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast ${type}`;
+  void t.offsetWidth;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3200);
+}
+
+// ════════════════════════════════════════════
+//  NAV / PAGES
+// ════════════════════════════════════════════
+function updateNavUser() {
+  const u = state.currentUser;
+  let el = document.getElementById('nav-user-btn');
+  if (!el) return;
+  if (u) {
+    el.textContent = `👤 ${u.name.split(' ')[0]}`;
+    el.style.display = 'flex';
+  } else {
+    el.style.display = 'none';
+  }
+}
+
+function showPage(id) {
+  if (id === 'admin-gate') {
+    if (state.adminLoggedIn) { id = 'admin'; }
+  }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(`page-${id}`).classList.add('active');
+  state.activePage = id;
+
+  document.querySelectorAll('.nav-pill button').forEach((b,i)=>{
+    b.classList.toggle('active', (id==='public'&&i===0) || (id!=='public'&&i===1));
+  });
+
+  if (id === 'admin') {
+    updateAdminStats();
+    renderActiveAdminTab();
+  }
+  if (id === 'public') renderPublicMatches();
+}
+
+function adminLogin() {
+  const emailEl = document.getElementById('admin-email-input');
+  const passEl  = document.getElementById('admin-pass-input');
+  const email   = emailEl ? emailEl.value.trim() : '';
+  const pass    = passEl.value;
+  // Block public users from accessing admin
+  if (email && state.users.find(u => u.email === email)) {
+    showToast('Public users cannot access the admin panel', 'error');
+    return;
+  }
+  if (pass === 'admin123') {
+    state.adminLoggedIn = true;
+    passEl.value = '';
+    if (emailEl) emailEl.value = '';
+    saveState();
+    showPage('admin');
+  } else {
+    showToast('Incorrect password', 'error');
+  }
+}
+
+function adminLogout() {
+  state.adminLoggedIn = false;
+  saveState();
+  showPage('public');
+}
+
+// ════════════════════════════════════════════
+//  TABS
+// ════════════════════════════════════════════
+function switchTab(id, btn) {
+  state.activePublicTab = id;
+  ['tab-matches','tab-leaderboard','tab-my-picks'].forEach(t=>{
+    document.getElementById(t).style.display = (t===`tab-${id}`) ? 'block' : 'none';
+  });
+  btn.closest('.tabs').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if (id==='leaderboard') renderLeaderboard();
+  if (id==='my-picks')    renderMyPicks();
+  if (id==='matches')     renderPublicMatches();
+}
+
+function switchAdminTab(id, btn) {
+  state.activeAdminTab = id;
+  btn.closest('.tabs').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  updateAdminStats();
+  renderActiveAdminTab();
+}
+
+function renderActiveAdminTab() {
+  const id = state.activeAdminTab;
+  if (id === 'admin-matches')      renderAdminMatches();
+  if (id === 'admin-participants') renderAdminUsers();
+  if (id === 'admin-predictions')  renderAdminPreds();
+}
+
+// ════════════════════════════════════════════
+//  PUBLIC RENDERS
+// ════════════════════════════════════════════
+function renderPublicMatches() {
+  const list = document.getElementById('public-match-list');
+  const cnt  = document.getElementById('match-count-badge');
+  const visible = state.matches.filter(m=>m.status==='upcoming'||m.status==='live');
+  cnt.textContent = `${visible.length} match${visible.length!==1?'es':''}`;
+
+  if (!visible.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📅</div><p>No matches scheduled yet. Check back soon!</p></div>`;
+    return;
+  }
+  list.innerHTML = visible.map(m=>{
+    const myPred   = state.currentUser ? state.predictions.find(p=>p.userId===state.currentUser.id&&p.matchId===m.id) : null;
+    const predCount = state.predictions.filter(p=>p.matchId===m.id).length;
+    return `
+    <div class="match-card">
+      <div class="match-teams">
+        <div class="team">
+          ${teamBadgeHtml(m.home, m.homeLogo, teamColor(m.home))}
+          <div class="team-name">${m.home}</div>
+        </div>
+        <div class="vs-block">
+          <div class="vs-text">VS</div>
+          <div class="match-date">${formatDate(m.date)} ${m.time||''}</div>
+        </div>
+        <div class="team">
+          ${teamBadgeHtml(m.away, m.awayLogo, teamColor(m.away))}
+          <div class="team-name">${m.away}</div>
+        </div>
+      </div>
+      <div class="match-meta">
+        <span class="badge ${m.status==='live'?'badge-live':'badge-upcoming'}">${m.status==='live'?'🔴 Live':'Open'}</span>
+        <span class="badge badge-league">${m.league||'Match'}</span>
+        <small style="color:var(--text-3);font-size:11px;">${predCount} prediction${predCount!==1?'s':''}</small>
+        ${myPred
+          ? `<button class="predict-btn" disabled>✓ ${myPred.homeScore}–${myPred.awayScore}</button>`
+          : `<button class="predict-btn" onclick="openPredictFlow('${m.id}')">Predict</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderLeaderboard() {
+  const cont = document.getElementById('lb-container');
+  if (!state.users.length) {
+    cont.innerHTML = `<div class="empty"><div class="empty-icon">🏅</div><p>No entries yet. Be the first to predict!</p></div>`;
+    return;
+  }
+  const sorted = [...state.users].sort((a,b)=>b.points-a.points);
+  const rankClass  = i=>['gold','silver','bronze'][i]||'';
+  const rankSymbol = i=>['🥇','🥈','🥉'][i]||(i+1);
+  cont.innerHTML = `<div style="padding:8px 20px;">${sorted.map((u,i)=>`
+    <div class="lb-row">
+      <div class="lb-rank ${rankClass(i)}">${rankSymbol(i)}</div>
+      <div class="lb-avatar">${initials(u.name)}</div>
+      <div class="lb-info"><div class="lb-name">${u.name}</div><div class="lb-ig">@${u.ig}</div></div>
+      <div class="lb-pts">${u.points} pts</div>
+    </div>`).join('')}</div>`;
+}
+
+function renderMyPicks() {
+  const cont = document.getElementById('my-picks-container');
+  const u = state.currentUser;
+  if (!u) {
+    cont.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><p>Register and make your first prediction to see it here.</p></div>`;
+    return;
+  }
+  const myPreds = state.predictions.filter(p=>p.userId===u.id);
+  if (!myPreds.length) {
+    cont.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><p>You haven't made any predictions yet.</p></div>`;
+    return;
+  }
+  cont.innerHTML = `<div class="match-grid">${myPreds.map(p=>{
+    const m = state.matches.find(x=>x.id===p.matchId);
+    if (!m) return '';
+    const resultKnown = m.status==='closed' && m.homeScore!=null;
+    let pts='';
+    if (resultKnown) {
+      const correct = p.homeScore===m.homeScore && p.awayScore===m.awayScore;
+      pts = correct
+        ? `<span style="color:var(--green-dim);font-weight:600;font-size:12px;">✓ Exact! +10 pts</span>`
+        : `<span style="color:var(--text-3);font-size:12px;">Result: ${m.homeScore}–${m.awayScore}</span>`;
+    }
+    return `<div class="match-card">
+      <div class="match-teams">
+        <div class="team">${teamBadgeHtml(m.home, m.homeLogo, teamColor(m.home))}<div class="team-name">${m.home}</div></div>
+        <div class="vs-block">
+          <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:700;">${p.homeScore} – ${p.awayScore}</div>
+          <div style="font-size:11px;color:var(--text-3);">Your pick</div>
+        </div>
+        <div class="team">${teamBadgeHtml(m.away, m.awayLogo, teamColor(m.away))}<div class="team-name">${m.away}</div></div>
+      </div>
+      <div class="match-meta">
+        <span class="badge ${m.status==='upcoming'?'badge-upcoming':m.status==='live'?'badge-live':'badge-closed'}">${m.status}</span>
+        <span style="font-size:12px;color:var(--text-3);">${formatDate(m.date)}</span>
+        ${pts}
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// ════════════════════════════════════════════
+//  ADMIN RENDERS
+// ════════════════════════════════════════════
+function updateAdminStats() {
+  document.getElementById('stat-matches').textContent = state.matches.length;
+  document.getElementById('stat-open').textContent    = state.matches.filter(m=>m.status==='upcoming').length;
+  document.getElementById('stat-users').textContent   = state.users.length;
+  document.getElementById('stat-preds').textContent   = state.predictions.length;
+}
+
+function renderAdminMatches() {
+  const cont = document.getElementById('admin-tab-content');
+  if (!cont) return;
+  const rowsHtml = !state.matches.length
+    ? `<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:40px;">No matches yet. Click "+ Add Match" above.</td></tr>`
+    : state.matches.map(m => {
+        const predCount = state.predictions.filter(p=>p.matchId===m.id).length;
+        const result = m.status==='closed'&&m.homeScore!=null ? ` <b style="color:var(--green-dim)">&nbsp;${m.homeScore}–${m.awayScore}</b>` : '';
+        return `<tr>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              ${teamBadgeHtml(m.home, m.homeLogo, teamColor(m.home), '28px', '6px')}
+              <b>${m.home}</b>
+              <span style="color:var(--text-3);font-size:12px;">vs</span>
+              ${teamBadgeHtml(m.away, m.awayLogo, teamColor(m.away), '28px', '6px')}
+              <b>${m.away}</b>${result}
+            </div>
+          </td>
+          <td>${m.league||'—'}</td>
+          <td>${formatDate(m.date)} ${m.time||''}</td>
+          <td><span class="badge ${m.status==='upcoming'?'badge-upcoming':m.status==='live'?'badge-live':'badge-closed'}">${m.status}</span></td>
+          <td>${predCount}</td>
+          <td><div class="td-actions">
+            <button class="icon-btn edit" title="Edit" onclick="openMatchModal('${m.id}')">✏️</button>
+            <button class="icon-btn del"  title="Delete" onclick="deleteMatch('${m.id}')">🗑️</button>
+          </div></td>
+        </tr>`;
+      }).join('');
+  cont.innerHTML = `<div class="admin-table-wrap"><table>
+    <thead><tr><th>Match</th><th>League</th><th>Date & Time</th><th>Status</th><th>Predictions</th><th>Actions</th></tr></thead>
+    <tbody>${rowsHtml}</tbody>
+  </table></div>`;
+}
+
+function renderAdminUsers() {
+  const cont = document.getElementById('admin-tab-content');
+  if (!cont) return;
+  const rowsHtml = !state.users.length
+    ? `<tr><td colspan="6" style="text-align:center;color:var(--text-3);padding:40px;">No participants yet. Users appear here after registering.</td></tr>`
+    : state.users.map(u => {
+        const preds = state.predictions.filter(p=>p.userId===u.id).length;
+        const avatar = `<div style="width:30px;height:30px;border-radius:50%;background:var(--pitch);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'Syne',sans-serif;flex-shrink:0;">${initials(u.name)}</div>`;
+        return `<tr>
+          <td><div style="display:flex;align-items:center;gap:8px;">${avatar}<b>${u.name}</b></div></td>
+          <td style="color:var(--text-3);">@${u.ig}</td>
+          <td>${u.email}</td>
+          <td style="color:var(--text-3);font-size:13px;">${u.joinedAt}</td>
+          <td><span style="background:var(--green-bg);color:#007A32;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600;">${preds}</span></td>
+          <td><b style="color:var(--green-dim);font-size:16px;">${u.points}</b></td>
+        </tr>`;
+      }).join('');
+  cont.innerHTML = `<div class="admin-table-wrap"><table>
+    <thead><tr><th>Name</th><th>Instagram</th><th>Email</th><th>Joined</th><th>Predictions</th><th>Points</th></tr></thead>
+    <tbody>${rowsHtml}</tbody>
+  </table></div>`;
+}
+
+function renderAdminPreds() {
+  const cont = document.getElementById('admin-tab-content');
+  if (!cont) return;
+  const rowsHtml = !state.predictions.length
+    ? `<tr><td colspan="5" style="text-align:center;color:var(--text-3);padding:40px;">No predictions yet. Predictions appear here after users submit them.</td></tr>`
+    : state.predictions.map(p => {
+        const u = state.users.find(x=>x.id===p.userId);
+        const m = state.matches.find(x=>x.id===p.matchId);
+        const outcomeLabel = p.outcome==='home'?(m?'🏠 '+m.home+' Win':'Home Win'):p.outcome==='away'?(m?'✈️ '+m.away+' Win':'Away Win'):'🤝 Draw';
+        const igBadge = u ? `<div style="font-size:11px;color:var(--text-3);">@${u.ig}</div>` : '';
+        return `<tr>
+          <td><div style="display:flex;flex-direction:column;gap:1px;"><b>${u?u.name:'Unknown'}</b>${igBadge}</div></td>
+          <td>${m?`<b>${m.home}</b> <span style="color:var(--text-3);font-size:12px;">vs</span> <b>${m.away}</b>`:'—'}</td>
+          <td>${m?`<span style="color:var(--text-3);font-size:12px;">${formatDate(m.date)}</span>`:'—'}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;">${p.homeScore} – ${p.awayScore}</span>
+              <span style="font-size:11px;color:var(--text-3);background:var(--surface-2);padding:2px 7px;border-radius:10px;border:1px solid var(--border);">${outcomeLabel}</span>
+            </div>
+          </td>
+          <td style="color:var(--text-3);font-size:12px;">${p.createdAt}</td>
+        </tr>`;
+      }).join('');
+  cont.innerHTML = `<div class="admin-table-wrap"><table>
+    <thead><tr><th>Participant</th><th>Match</th><th>Match Date</th><th>Prediction</th><th>Submitted</th></tr></thead>
+    <tbody>${rowsHtml}</tbody>
+  </table></div>`;
+}
+
+
+// ════════════════════════════════════════════
+//  LOGO UPLOAD
+// ════════════════════════════════════════════
+let tempLogos = { home: null, away: null };
+
+function handleLogoUpload(side, input) {
+  const file = input.files[0];
+  if (!file) return;
+  if (file.size > 500000) { showToast('Image too large — max 500KB', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    tempLogos[side] = e.target.result;
+    applyLogoToZone(side, e.target.result, document.getElementById('m-'+side).value||'?');
+  };
+  reader.readAsDataURL(file);
+}
+
+function applyLogoToZone(side, dataUrl, teamName) {
+  const preview  = document.getElementById('logo-'+side+'-preview');
+  const initEl   = document.getElementById('logo-'+side+'-initials');
+  const clearBtn = document.getElementById('logo-'+side+'-clear');
+  const zone     = document.getElementById('logo-'+side+'-zone');
+  if (dataUrl) {
+    preview.style.backgroundImage = 'url('+dataUrl+')';
+    preview.style.backgroundSize  = 'cover';
+    preview.style.backgroundPosition = 'center';
+    initEl.style.display = 'none';
+    clearBtn.style.display = 'inline-flex';
+    zone.classList.add('has-logo');
+  } else {
+    preview.style.backgroundImage = '';
+    initEl.style.display = 'flex';
+    initEl.textContent = teamName ? initials(teamName) : '?';
+    clearBtn.style.display = 'none';
+    zone.classList.remove('has-logo');
+  }
+}
+
+function clearLogo(side) {
+  tempLogos[side] = null;
+  applyLogoToZone(side, null, document.getElementById('m-'+side).value||'');
+  document.getElementById('m-'+side+'-logo-input').value = '';
+}
+
+function updateLogoPreview(side) {
+  const name = document.getElementById('m-'+side).value;
+  if (!tempLogos[side]) {
+    const initEl = document.getElementById('logo-'+side+'-initials');
+    if (initEl) initEl.textContent = name ? initials(name) : '?';
+  }
+}
+
+// ════════════════════════════════════════════
+//  MATCH CRUD
+// ════════════════════════════════════════════
+function openMatchModal(id) {
+  state.editingMatchId = id || null;
+  const rs = document.getElementById('result-section');
+  document.getElementById('match-modal-title').textContent = id ? 'Edit Match' : 'Add Match';
+  document.getElementById('save-match-label').textContent  = id ? 'Save Changes' : 'Add Match';
+
+  if (id) {
+    const m = state.matches.find(x=>x.id===id);
+    document.getElementById('m-home').value       = m.home;
+    document.getElementById('m-away').value       = m.away;
+    document.getElementById('m-league').value     = m.league||'';
+    document.getElementById('m-stadium').value    = m.stadium||'';
+    document.getElementById('m-date').value       = m.date;
+    document.getElementById('m-time').value       = m.time||'20:00';
+    document.getElementById('m-status').value     = m.status;
+    document.getElementById('m-home-score').value = m.homeScore??'';
+    document.getElementById('m-away-score').value = m.awayScore??'';
+    rs.style.display = m.status==='closed' ? 'block' : 'none';
+    // Restore logos
+    tempLogos = { home: m.homeLogo||null, away: m.awayLogo||null };
+    applyLogoToZone('home', m.homeLogo||null, m.home);
+    applyLogoToZone('away', m.awayLogo||null, m.away);
+  } else {
+    ['m-home','m-away','m-league','m-stadium','m-home-score','m-away-score'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('m-date').value   = '';
+    document.getElementById('m-time').value   = '20:00';
+    document.getElementById('m-status').value = 'upcoming';
+    rs.style.display = 'none';
+    // Clear logos
+    tempLogos = { home: null, away: null };
+    applyLogoToZone('home', null, '');
+    applyLogoToZone('away', null, '');
+  }
+  document.getElementById('m-status').onchange = function() {
+    rs.style.display = this.value==='closed' ? 'block' : 'none';
+  };
+  openModal('modal-match');
+}
+
+function saveMatch() {
+  const home = document.getElementById('m-home').value.trim();
+  const away = document.getElementById('m-away').value.trim();
+  const date = document.getElementById('m-date').value;
+  if (!home||!away||!date) { showToast('Please fill in team names and date','error'); return; }
+
+  const hsVal = document.getElementById('m-home-score').value;
+  const asVal = document.getElementById('m-away-score').value;
+  const data = {
+    home, away,
+    homeLogo: tempLogos.home || null,
+    awayLogo: tempLogos.away || null,
+    league:    document.getElementById('m-league').value.trim()||'Match',
+    stadium:   document.getElementById('m-stadium').value.trim(),
+    date, time: document.getElementById('m-time').value,
+    status:    document.getElementById('m-status').value,
+    homeScore: hsVal!=='' ? parseInt(hsVal) : null,
+    awayScore: asVal!=='' ? parseInt(asVal) : null,
+  };
+
+  if (state.editingMatchId) {
+    const idx = state.matches.findIndex(x=>x.id===state.editingMatchId);
+    state.matches[idx] = { ...state.matches[idx], ...data };
+    showToast('Match updated ✓');
+  } else {
+    data.id = 'match_' + Date.now();
+    state.matches.push(data);
+    showToast('Match added ✓');
+  }
+
+  closeModal('modal-match');
+  syncAll();   // ← re-renders EVERYTHING including public view
+}
+
+function deleteMatch(id) {
+  if (!confirm('Delete this match and all its predictions?')) return;
+  state.matches     = state.matches.filter(x=>x.id!==id);
+  state.predictions = state.predictions.filter(x=>x.matchId!==id);
+  showToast('Match deleted');
+  syncAll();   // ← public view updates instantly
+}
+
+// ════════════════════════════════════════════
+//  USER AUTH
+// ════════════════════════════════════════════
+let pendingMatchId = null;
+
+function openPredictFlow(matchId) {
+  pendingMatchId = matchId;
+  if (state.currentUser) {
+    openPredictModal(matchId);
+  } else {
+    document.getElementById('register-modal-title').textContent = 'Join & Predict';
+    document.getElementById('reg-btn-label').textContent = 'Register & Predict';
+    showRegisterForm();
+    injectPredictUI(matchId, 'predict-ui');
+    document.getElementById('register-match-section').style.display = 'block';
+    openModal('modal-register');
+  }
+}
+
+function openRegisterModal() {
+  pendingMatchId = null;
+  document.getElementById('register-modal-title').textContent = 'Join GoalCast';
+  document.getElementById('reg-btn-label').textContent = 'Create Account';
+  document.getElementById('register-match-section').style.display = 'none';
+  showRegisterForm();
+  openModal('modal-register');
+}
+
+function showRegisterForm() {
+  document.getElementById('register-step-1').style.display = 'block';
+  document.getElementById('register-step-login').style.display = 'none';
+  document.getElementById('login-hint').style.display = 'block';
+}
+function showLoginForm() {
+  document.getElementById('register-step-1').style.display = 'none';
+  document.getElementById('register-step-login').style.display = 'block';
+}
+
+function submitRegisterOrPredict() {
+  const name  = document.getElementById('reg-name').value.trim();
+  const ig    = document.getElementById('reg-ig').value.trim().replace('@','');
+  const email = document.getElementById('reg-email').value.trim();
+  const pass  = document.getElementById('reg-pass').value;
+  if (!name||!ig||!email||!pass) { showToast('All fields are required','error'); return; }
+  if (pass.length < 6)           { showToast('Password must be at least 6 characters','error'); return; }
+  if (state.users.find(u=>u.email===email)) { showToast('Email already registered. Log in instead.','error'); return; }
+
+  const user = { id:'user_'+Date.now(), name, ig, email, pass, points:0, joinedAt: new Date().toLocaleDateString() };
+  state.users.push(user);
+  state.currentUserId = user.id;
+  closeModal('modal-register');
+  showToast(`Welcome, ${name}! 🎉`);
+  syncAll();
+  if (pendingMatchId) setTimeout(()=>openPredictModal(pendingMatchId), 400);
+}
+
+function loginUser() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass  = document.getElementById('login-pass').value;
+  const user  = state.users.find(u=>u.email===email && u.pass===pass);
+  if (!user) { showToast('Incorrect email or password','error'); return; }
+  state.currentUserId = user.id;
+  closeModal('modal-register');
+  showToast(`Welcome back, ${user.name}!`);
+  syncAll();
+  if (pendingMatchId) setTimeout(()=>openPredictModal(pendingMatchId), 400);
+}
+
+function logoutUser() {
+  state.currentUserId = null;
+  saveState();
+  syncAll();
+  showToast('Logged out');
+}
+
+// ════════════════════════════════════════════
+//  PREDICTION
+// ════════════════════════════════════════════
+function injectPredictUI(matchId, containerId) {
+  const m = state.matches.find(x=>x.id===matchId);
+  if (!m) return;
+  document.getElementById(containerId).innerHTML = `
+    <div class="pick-row">
+      <div class="pick-team">
+        ${teamBadgeHtml(m.home, m.homeLogo, teamColor(m.home), '52px', '12px')}
+        <div style="font-weight:600;font-size:13px;text-align:center;">${m.home}</div>
+      </div>
+      <div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" class="score-input" id="pred-home-${matchId}" min="0" max="20" value="1">
+          <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;color:var(--text-3)">—</span>
+          <input type="number" class="score-input" id="pred-away-${matchId}" min="0" max="20" value="1">
+        </div>
+      </div>
+      <div class="pick-team">
+        ${teamBadgeHtml(m.away, m.awayLogo, teamColor(m.away), '52px', '12px')}
+        <div style="font-weight:600;font-size:13px;text-align:center;">${m.away}</div>
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--text-3);margin-bottom:10px;font-weight:500;">Match outcome</p>
+    <div class="outcome-btns" id="outcome-btns-${matchId}">
+      <button class="outcome-btn selected" onclick="selectOutcome('${matchId}','home')">🏠 ${m.home} Win</button>
+      <button class="outcome-btn"          onclick="selectOutcome('${matchId}','draw')">🤝 Draw</button>
+      <button class="outcome-btn"          onclick="selectOutcome('${matchId}','away')">✈️ ${m.away} Win</button>
+    </div>`;
+}
+
+function selectOutcome(matchId, outcome) {
+  document.querySelectorAll(`#outcome-btns-${matchId} .outcome-btn`).forEach((b,i)=>{
+    b.classList.toggle('selected', ['home','draw','away'][i]===outcome);
+  });
+}
+
+function openPredictModal(matchId) {
+  state.predictingMatchId = matchId;
+  const m    = state.matches.find(x=>x.id===matchId);
+  const cont = document.getElementById('predict-modal-content');
+  cont.innerHTML = `
+    <p style="color:var(--text-3);font-size:14px;margin-bottom:20px;">
+      Predicting: <b>${m.home} vs ${m.away}</b> · ${formatDate(m.date)}
+    </p>
+    <div id="predict-ui-modal"></div>`;
+  injectPredictUI(matchId, 'predict-ui-modal');
+  openModal('modal-predict');
+}
+
+function submitPrediction() {
+  const matchId = state.predictingMatchId || pendingMatchId;
+  if (!matchId || !state.currentUser) return;
+
+  const hEl = document.getElementById(`pred-home-${matchId}`);
+  const aEl = document.getElementById(`pred-away-${matchId}`);
+  if (!hEl||!aEl) return;
+
+  const hs = parseInt(hEl.value)||0;
+  const as = parseInt(aEl.value)||0;
+  const sel = document.querySelector(`#outcome-btns-${matchId} .outcome-btn.selected`);
+  const outcome = sel ? ['home','draw','away'][Array.from(sel.parentNode.children).indexOf(sel)] : 'draw';
+
+  if (state.predictions.find(p=>p.userId===state.currentUser.id && p.matchId===matchId)) {
+    showToast('Already predicted this match','error');
+    closeModal('modal-predict');
+    return;
+  }
+  state.predictions.push({
+    id:'pred_'+Date.now(), userId:state.currentUser.id, matchId,
+    homeScore:hs, awayScore:as, outcome,
+    createdAt: new Date().toLocaleString()
+  });
+  // Award 5 pts for submitting; find user object and update
+  const userIdx = state.users.findIndex(u=>u.id===state.currentUser.id);
+  if (userIdx>-1) state.users[userIdx].points += 5;
+
+  closeModal('modal-predict');
+  closeModal('modal-register');
+  showToast('Prediction submitted! +5 pts 🎯');
+  syncAll();
+  state.predictingMatchId = null;
+  pendingMatchId = null;
+}
+
+// ════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════
+function scrollToMatches() {
+  document.getElementById('public-main').scrollIntoView({behavior:'smooth'});
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click', e=>{ if(e.target===o) o.classList.remove('open'); });
+});
+
+// ════════════════════════════════════════════
+//  BOOT
+// ════════════════════════════════════════════
+(function boot() {
+  loadState();   // loads saved data or leaves arrays empty — no dummy data ever
+  syncAll();
+  if (state.adminLoggedIn) showPage('admin');
+})();
+</script>
+</body>
+</html>
